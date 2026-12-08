@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "rust-starter"
-version = "0.1.0"
+name = "cobalt"
+version = "1.0.0"
