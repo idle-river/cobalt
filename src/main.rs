@@ -3,7 +3,12 @@ use colored::*;
 use std::{
     io::{self, Write},
     path::PathBuf,
+    process::exit,
 };
+
+use cobalt::config::{load_from_file, write_defaults};
+
+const DEFAULT_CONFIG_PATH: &str = "~/.config/cobalt/config.toml";
 
 fn main() {
     let mut input = String::new();
@@ -17,15 +22,33 @@ fn main() {
     let hostname = std::env::var("HOSTNAME").unwrap_or("unknown".to_string());
 
     let mut prompt: String;
+    let cli = Cli::parse();
+    let user_config = if let Some(path) = cli.temp_config {
+        load_from_file(path).unwrap_or_else(|_| {
+            println!("Unable to find config file. Exiting");
+            println!("{}", "Use --init to initalize a new config.".dimmed());
+            exit(2);
+        })
+    } else {
+        load_from_file(DEFAULT_CONFIG_PATH).unwrap_or_else(|_| {
+            let _ = write_defaults(DEFAULT_CONFIG_PATH);
+            load_from_file(DEFAULT_CONFIG_PATH).unwrap_or_else(|_| {
+                println!(
+                    "{}",
+                    format!(
+                        "Unable to load config from {}. Loading default config...",
+                        DEFAULT_CONFIG_PATH
+                    )
+                    .dimmed()
+                );
+                toml::from_str(include_str!("../example.toml")).unwrap()
+            })
+        })
+    };
 
     loop {
         input.clear();
-        prompt = format!(
-            "{}@{}:{}>",
-            user,
-            hostname,
-            simplify_home_dir(&current_dir.display().to_string())
-        );
+        prompt = make_prompt(&user_config, &current_dir, &user, &hostname);
 
         print!("{}", prompt);
         io::stdout().flush().unwrap();

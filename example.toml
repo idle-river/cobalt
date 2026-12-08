@@ -1,0 +1,40 @@
+include = ["~/.config/myshell/aliases.toml"]
+
+[options]
+autocd = true
+errexit = "warn"   # "off" | "warn" | "exit"
+
+[env]
+EDITOR = "nvim"
+path.prepend = ["~/.local/bin", "~/.bun/bin"]
+
+[aliases]
+ll = "ls -la"
+gs = { cmd = "git status -sb", desc = "short git status" }
+
+[abbr]
+gco = "git checkout"
+
+[history]
+size = 50_000
+dedupe = true
+ignore = ["^ ", "*token*"]
+
+[prompt]
+left  = "{cwd:short} {git.branch} "
+right = "{exit_code:nonzero} {duration:>2s}"
+char  = { ok = "❯", err = "✗" }
+
+[keybinds]
+"ctrl-r" = "history.search"
+"alt-e"  = "edit.in-editor"
+
+[hooks]
+on_cd = "~/.config/myshell/hooks/cd.msh"
+
+[[plugin]]
+name = "autosuggest"
+source = "github:you/myshell-autosuggest"
+
+[when.os.macos.env]
+path.append = ["/opt/homebrew/bin"]
