@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 is_executable = "1.0.6"
 nix = "0.32.0"
+resolve-path = "0.1.0"
