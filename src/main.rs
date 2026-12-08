@@ -1,10 +1,9 @@
-use resolve_path::PathResolveExt;
+use cobalt::*;
+use colored::*;
 use std::{
     io::{self, Write},
     path::PathBuf,
 };
-
-use is_executable::is_executable;
 
 fn main() {
     let mut input = String::new();
@@ -14,11 +13,19 @@ fn main() {
         .map(PathBuf::from)
         .collect();
     let mut current_dir = std::env::current_dir().unwrap_or(PathBuf::from("/var"));
+    let user = std::env::var("USER").unwrap_or("unknown".to_string());
+    let hostname = std::env::var("HOSTNAME").unwrap_or("unknown".to_string());
 
-    let prompt = ">> ";
+    let mut prompt: String;
 
     loop {
         input.clear();
+        prompt = format!(
+            "{}@{}:{}>",
+            user,
+            hostname,
+            simplify_home_dir(&current_dir.display().to_string())
+        );
 
         print!("{}", prompt);
         io::stdout().flush().unwrap();
@@ -55,35 +62,10 @@ fn main() {
             cmd.current_dir(&current_dir);
 
             if !cmd.status().unwrap().success() {
-                println!("Cmd exited with a non-zero error code");
+                println!("{}", "Cmd exited with a non-zero error code".red().dimmed());
             }
         } else {
-            println!("Command not found: {cmd}");
+            println!("{}", format!("Command not found: {cmd}").red().dimmed());
         }
-    }
-}
-
-fn search_path(path: &[PathBuf], target: &str) -> Option<PathBuf> {
-    path.iter()
-        .map(|dir| dir.join(target))
-        .find(|candidate| candidate.is_file() && is_executable(candidate))
-}
-
-fn change_dir(dir: &mut PathBuf, new_path: &str) {
-    let new_path = PathBuf::from(new_path);
-    if new_path.exists() {
-        *dir = new_path;
-    } else {
-        if let Ok(path) = new_path.try_resolve() {
-            *dir = path.to_path_buf();
-            return;
-        }
-        let new_path = PathBuf::from("./").join(new_path);
-        if let Ok(path) = new_path.try_resolve() {
-            *dir = path.to_path_buf();
-            return;
-        }
-
-        println!("Path not found.")
     }
 }
